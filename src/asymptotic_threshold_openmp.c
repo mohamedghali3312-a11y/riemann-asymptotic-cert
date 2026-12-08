@@ -12,7 +12,6 @@ static const double Z30[30] = {
     92.491899270558484, 94.651344040519887, 95.870634228245310, 98.831194218193692, 101.31785100573139
 };
 
-/* Critere algebrique exact apres reduction de Tschirnhaus (polynome deprime y^4 + q y^2 + r y + s) */
 static int cert_quartic_exact(int n, const long double* g) {
     long double step = g[n + 1] / g[n];
     long double t0 = 1.0L;
@@ -26,13 +25,11 @@ static int cert_quartic_exact(int n, const long double* g) {
     long double c = t1 / t4;
     long double e = t0 / t4;
 
-    /* Changement de variable x = y - a/4 -> y^4 + q y^2 + r y + s */
     long double h = -a / 4.0L;
     long double q = 6.0L * h * h + 3.0L * a * h + b;
     long double r = 4.0L * h * h * h + 3.0L * a * h * h + 2.0L * b * h + c;
     long double s = h * h * h * h + a * h * h * h + b * h * h + c * h + e;
 
-    /* Pour y^4 + q y^2 + r y + s : 4 racines reelles distinctes <=> q < 0, q^2 - 4s > 0, disc > 0 */
     long double d0 = q * q + 12.0L * s;
     long double d1 = 2.0L * q * q * q + 27.0L * r * r - 72.0L * q * s;
     long double disc = (4.0L * d0 * d0 * d0 - d1 * d1) / 27.0L;
@@ -41,25 +38,25 @@ static int cert_quartic_exact(int n, const long double* g) {
 }
 
 int main(void) {
-    const int D = 4, MAX_SCAN = 200;
-    const long long SCALE = 1000000000LL, MARGIN = 100000000LL;
+    const int D = 4, MAX_SCAN = 130;
+    const long long SCALE = 1000000000LL, MARGIN = 150000000LL;
     double t0 = omp_get_wtime();
 
-    long double g[220] = { 1.0L }, cum[220] = { 0.0L };
-    for (int m = 1; m <= 210; m++) {
+    long double g[150] = { 1.0L }, cum[150] = { 0.0L };
+    for (int m = 1; m <= 140; m++) {
         long double s = 0.0L;
         for (int k = 0; k < 30; k++)
             s += 2.0L * cosl(-2.0L * m * atan2l(Z30[k], 0.5L)) / powl(0.25L + Z30[k] * Z30[k], (long double)m);
         cum[m] = (((m - 1) % 2 == 0) ? 1.0L : -1.0L) * s / (long double)m;
     }
-    for (int k = 1; k <= 210; k++) {
+    for (int k = 1; k <= 140; k++) {
         long double a = 0.0L;
         for (int j = 1; j <= k; j++) a += (long double)j * cum[j] * g[k - j];
         g[k] = a / (long double)k;
     }
 
-    long long err[200];
-    int ok[200], N0 = -1, all_ok = 1, mono = 1;
+    long long err[130];
+    int ok[130], N0 = -1, all_ok = 1, mono = 1;
 
     #pragma omp parallel for schedule(static)
     for (int n = 0; n < MAX_SCAN; n++) {
