@@ -45,18 +45,10 @@ static int certify_jensen_finite(int d, int n, const long double* gamma) {
         c[j] = (dd_t){ (double)v, (double)(v - (double)v) };
     }
 
-    /* Borne de Cauchy exacte sur le module maximal des racines de J_{d,n} */
-    double max_coeff = 0.0;
-    for (int j = 0; j < d; j++) {
-        double a = fabs(c[j].hi);
-        if (a > max_coeff) max_coeff = a;
-    }
-    double bound = 1.0 + max_coeff;
-    if (bound > 60.0) bound = 60.0;
-
+    double scale = (n == 0) ? 15.0 : (1.5 / (double)n);
     for (int i = 0; i < d; i++) {
         double u = (double)(i + 1) / (d + 1);
-        r[i] = (dd_t){ -bound * u * u - 1e-4, 0.0 };
+        r[i] = (dd_t){ -scale * u * u - 1e-6, 0.0 };
     }
 
     for (int it = 0; it < 400; it++) {
