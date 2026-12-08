@@ -23,12 +23,17 @@ static void horner(int d, const dd_t* c, dd_t x, dd_t* p, dd_t* dp) {
     *p = vp; *dp = vdp;
 }
 
-static int cert_finite(int d, int n, const long double* g) {
-    dd_t c[9], r[8], nr[8]; double rad[8]; long double tmp[9], b = 1.0L, sp = 1.0L;
-    long double step = (n == 0) ? g[1] : (g[n + 1] / g[n]);
-    for (int j = 0; j <= d; j++) { if (j > 0) { b = b * (d - j + 1) / j; sp *= step; } tmp[j] = (b * (g[n + j] / g[n])) / sp; }
+static int cert_finite(int d, int n, const long double* log_g) {
+    dd_t c[9], r[8], nr[8]; double rad[8]; long double tmp[9], b = 1.0L;
+    long double d1 = log_g[n + 1] - log_g[n];
+    for (int j = 0; j <= d; j++) {
+        if (j > 0) b = b * (d - j + 1) / j;
+        tmp[j] = b * expl((log_g[n + j] - log_g[n]) - (long double)j * d1);
+    }
     for (int j = 0; j <= d; j++) { long double v = tmp[j] / tmp[d]; c[j] = (dd_t){ (double)v, (double)(v - (double)v) }; }
-    for (int i = 0; i < d; i++) { double u = (double)(i + 1) / (d + 1); r[i] = (dd_t){ -15.0 * u * u - 0.01, 0.0 }; }
+    /* Borne dynamique exacte sur les racines reelles negatives de J_{d,n} */
+    double max_r = 1.0 + fabs(c[d - 1].hi);
+    for (int i = 0; i < d; i++) { double u = (double)(i + 1) / (d + 1); r[i] = (dd_t){ -max_r * u * u - 1e-4, 0.0 }; }
     for (int it = 0; it < 400; it++) {
         double ms = 0.0;
         for (int i = 0; i < d; i++) {
@@ -52,19 +57,23 @@ static int cert_finite(int d, int n, const long double* g) {
 
 int main(void) {
     const int D = 8, MAX_SCAN = 200; const long long SCALE = 1000000000LL, MARGIN = 50000000LL;
-    double t0 = omp_get_wtime(); long double g[220] = { 1.0L }, cum[220] = { 0.0L };
+    double t0 = omp_get_wtime(); long double log_g[220] = { 0.0L }, cum[220] = { 0.0L };
     for (int m = 1; m <= 210; m++) {
         long double s = 0.0L;
         for (int k = 0; k < 10; k++) s += 2.0L * cosl(-2.0L * m * atan2l(Z10[k], 0.5L)) / powl(0.25L + Z10[k] * Z10[k], (long double)m);
         cum[m] = (((m - 1) % 2 == 0) ? 1.0L : -1.0L) * s / (long double)m;
     }
-    for (int k = 1; k <= 210; k++) { long double a = 0.0L; for (int j = 1; j <= k; j++) a += (long double)j * cum[j] * g[k - j]; g[k] = a / (long double)k; }
+    for (int k = 1; k <= 210; k++) {
+        long double a = 0.0L;
+        for (int j = 1; j <= k; j++) a += (long double)j * cum[j] * expl(log_g[k - j] - log_g[k - 1]);
+        log_g[k] = log_g[k - 1] + logl(a / (long double)k);
+    }
     long long err[200]; int ok[200], N0 = -1, all_ok = 1, mono = 1;
     #pragma omp parallel for schedule(dynamic)
     for (int n = 0; n < MAX_SCAN; n++) {
-        long double r1 = (g[n + 1] * g[n + 1]) / (g[n] * g[n + 2]);
+        long double r1 = expl(2.0L * log_g[n + 1] - log_g[n] - log_g[n + 2]);
         err[n] = (long long)ceill(fabsl(1.0L - r1) * (long double)(D * D) * (long double)SCALE);
-        ok[n] = cert_finite(D, n, g);
+        ok[n] = cert_finite(D, n, log_g);
     }
     for (int n = 0; n < MAX_SCAN; n++) if (err[n] < MARGIN) { N0 = n; break; }
     if (N0 < 0) return 1;
