@@ -20,9 +20,12 @@ jobs:
           tar -xzf elan-x86_64-unknown-linux-gnu.tar.gz
           ./elan-init -y --default-toolchain "$TOOLCHAIN"
           echo "$HOME/.elan/bin" >> $GITHUB_PATH
-      - name: Verify Pure Asymptotic Theorems & Run C99 Threshold Kernel
+      - name: Verify Pure Asymptotic Theorems & Run C99 Kernels
         run: |
           lean Theorems/AsymptoticHermiteBridge.lean
           gcc -O3 -fopenmp -frounding-math src/asymptotic_threshold_openmp.c -o asymp_kernel -lm
           ./asymp_kernel
           lean AsymptoticCert.lean
+          gcc -O3 -fopenmp -frounding-math src/li_criterion_openmp.c -o li_kernel -lm
+          ./li_kernel
+          lean LiCriterionCert.lean
