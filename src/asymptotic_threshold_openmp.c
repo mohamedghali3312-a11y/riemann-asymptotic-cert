@@ -51,7 +51,8 @@ static int cert_finite(int d, int n, const long double* g) {
     for (int i = 0; i < d - 1; i++) for (int j = i + 1; j < d; j++) if (r[i].hi > r[j].hi) { dd_t t = r[i]; r[i] = r[j]; r[j] = t; }
     for (int i = 0; i < d; i++) {
         dd_t p, dp; horner(d, c, r[i], &p, &dp); fesetround(FE_UPWARD);
-        rad[i] = ((double)d * (fabs(p.hi) + fabs(p.lo) + 1e-30) / fmax(fabs(dp.hi) - fabs(dp.lo) - 1e-28, 1e-300)) * 1.000001;
+        double sc_p = fmax(fabs(c[0].hi), 1e-300);
+        rad[i] = ((double)d * (fabs(p.hi) + fabs(p.lo) + 1e-30 * sc_p) / fmax(fabs(dp.hi) - fabs(dp.lo) - 1e-28 * sc_p, 1e-300)) * 1.000001;
         fesetround(FE_TONEAREST);
     }
     for (int i = 0; i < d - 1; i++) if (r[i + 1].hi - r[i].hi <= rad[i] + rad[i + 1]) return 0;
