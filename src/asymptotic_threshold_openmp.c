@@ -30,11 +30,18 @@ static int cert_quartic_exact(int n, const long double* g) {
     long double r = 4.0L * h * h * h + 3.0L * a * h * h + 2.0L * b * h + c;
     long double s = h * h * h * h + a * h * h * h + b * h * h + c * h + e;
 
-    long double d0 = q * q + 12.0L * s;
-    long double d1 = 2.0L * q * q * q + 27.0L * r * r - 72.0L * q * s;
+    if (q >= 0.0L) return 0;
+
+    /* Normalisation d'Hermite z = y / sqrt(-q / 6) -> z^4 - 6 z^2 + r_n z + s_n */
+    long double w = sqrtl(-q / 6.0L);
+    long double rn = r / (w * w * w);
+    long double sn = s / (w * w * w * w);
+
+    long double d0 = 36.0L + 12.0L * sn;
+    long double d1 = -432.0L + 27.0L * rn * rn + 432.0L * sn;
     long double disc = (4.0L * d0 * d0 * d0 - d1 * d1) / 27.0L;
 
-    return (q < 0.0L && (q * q - 4.0L * s) > 0.0L && disc > 0.0L) ? 1 : 0;
+    return ((36.0L - 4.0L * sn) > 0.0L && disc > 0.0L) ? 1 : 0;
 }
 
 int main(void) {
@@ -47,7 +54,6 @@ int main(void) {
         long double s = 0.0L;
         for (int k = 0; k < 30; k++)
             s += 2.0L * cosl(-2.0L * m * atan2l(Z30[k], 0.5L)) / powl(0.25L + Z30[k] * Z30[k], (long double)m);
-        /* Queue spectrale de Riemann-von Mangoldt pour gamma > 102 */
         long double T0 = 102.0L;
         long double tail = (2.0L / 3.14159265358979323846L) * logl(T0 / 6.28318530717958647692L)
                          / ((2.0L * (long double)m - 1.0L) * powl(T0, 2.0L * (long double)m - 1.0L));
