@@ -39,7 +39,7 @@ static int cert_quartic_exact(int n, const long double* g) {
 
 int main(void) {
     const int D = 4, MAX_SCAN = 130;
-    const long long SCALE = 1000000000LL, MARGIN = 150000000LL;
+    const long long SCALE = 1000000000LL, MARGIN = 160000000LL;
     double t0 = omp_get_wtime();
 
     long double g[150] = { 1.0L }, cum[150] = { 0.0L };
