@@ -30,7 +30,7 @@ static int cert_quartic_exact(int n, const long double* g) {
     long double r = 4.0L * h * h * h + 3.0L * a * h * h + 2.0L * b * h + c;
     long double s = h * h * h * h + a * h * h * h + b * h * h + c * h + e;
 
-    long double d0 = q * q + 12.0L * s;
+    long double d0 = q * q - 12.0L * s;
     long double d1 = 2.0L * q * q * q + 27.0L * r * r - 72.0L * q * s;
     long double disc = (4.0L * d0 * d0 * d0 - d1 * d1) / 27.0L;
 
@@ -47,7 +47,6 @@ int main(void) {
         long double s = 0.0L;
         for (int k = 0; k < 30; k++)
             s += 2.0L * cosl(-2.0L * m * atan2l(Z30[k], 0.5L)) / powl(0.25L + Z30[k] * Z30[k], (long double)m);
-        /* Contribution principale de la queue spectrale + 30 premiers zeros */
         long double tail = (m == 1) ? 0.0230957L : 0.0L;
         cum[m] = (((m - 1) % 2 == 0) ? 1.0L : -1.0L) * (s + tail) / (long double)m;
     }
