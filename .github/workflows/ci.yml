@@ -51,3 +51,22 @@ jobs:
           gcc -O3 -fopenmp -frounding-math src/li_rigorous_interval_openmp.c -o li_iv_kernel -lm
           ./li_iv_kernel
           lean LiRigorousIntervalCert.lean
+      - name: Verify Pure Asymptotic Theorems & Run C99 Kernels
+        run: |
+          lean Theorems/AsymptoticHermiteBridge.lean
+          lean Theorems/ExactIntervalArithmetic.lean
+          gcc -O3 -fopenmp -frounding-math src/asymptotic_threshold_openmp.c -o asymp_kernel -lm
+          ./asymp_kernel
+          lean AsymptoticCert.lean
+          gcc -O3 -fopenmp -frounding-math src/li_criterion_openmp.c -o li_kernel -lm
+          ./li_kernel
+          lean LiCriterionCert.lean
+          gcc -O3 -fopenmp -frounding-math src/debruijn_newman_openmp.c -o dbn_kernel -lm
+          ./dbn_kernel
+          lean DeBruijnNewmanCert.lean
+          gcc -O3 -fopenmp -frounding-math src/li_rigorous_interval_openmp.c -o li_iv_kernel -lm
+          ./li_iv_kernel
+          lean LiRigorousIntervalCert.lean
+          gcc -O3 -fopenmp -frounding-math src/jensen_grid_2d_rigorous_openmp.c -o jensen_2d_kernel -lm
+          ./jensen_2d_kernel
+          lean JensenGrid2DRigorousCert.lean
