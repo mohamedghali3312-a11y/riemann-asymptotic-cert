@@ -12,9 +12,13 @@ static inline dd_t dd_sub(dd_t a, dd_t b) { return dd_add(a, (dd_t){ -b.hi, -b.l
 static inline dd_t dd_mul(dd_t a, dd_t b) { dd_t p = dd_prod(a.hi, b.hi); p.lo += a.hi * b.lo + a.lo * b.hi; return dd_sum(p.hi, p.lo); }
 static inline dd_t dd_div(dd_t a, dd_t b) { double q = a.hi / b.hi; return dd_sum(q, dd_sub(a, dd_mul(b, (dd_t){ q, 0.0 })).hi / b.hi); }
 
-static const double Z10[10] = {
+static const double Z30[30] = {
     14.134725141734694, 21.022039638771555, 25.010857580145689, 30.424876125859513, 32.935061587739190,
-    37.586178158825671, 40.918719012147495, 43.327073280915000, 48.005150881167160, 49.773832477672302
+    37.586178158825671, 40.918719012147495, 43.327073280915000, 48.005150881167160, 49.773832477672302,
+    52.970321477714461, 56.446247697063395, 59.347044002602353, 60.831778524609810, 65.112544048081607,
+    67.079810529494174, 69.546401711173979, 72.067157674481908, 75.704690699083933, 77.144840068874805,
+    79.337375020249368, 82.910380854086030, 84.735492980517050, 87.425274613125229, 88.809111207634465,
+    92.491899270558484, 94.651344040519887, 95.870634228245310, 98.831194218193692, 101.31785100573139
 };
 
 static void horner(int d, const dd_t* c, dd_t x, dd_t* p, dd_t* dp) {
@@ -23,12 +27,12 @@ static void horner(int d, const dd_t* c, dd_t x, dd_t* p, dd_t* dp) {
     *p = vp; *dp = vdp;
 }
 
-static int cert_finite(int d, int n, const long double* log_g) {
-    dd_t c[9], r[8], nr[8]; double rad[8]; long double tmp[9], b = 1.0L;
-    long double d1 = log_g[n + 1] - log_g[n];
+static int cert_finite(int d, int n, const long double* g) {
+    dd_t c[9], r[8], nr[8]; double rad[8]; long double tmp[9], b = 1.0L, sp = 1.0L;
+    long double step = g[n + 1] / g[n];
     for (int j = 0; j <= d; j++) {
-        if (j > 0) b = b * (d - j + 1) / j;
-        tmp[j] = b * expl((log_g[n + j] - log_g[n]) - (long double)j * d1);
+        if (j > 0) { b = b * (d - j + 1) / j; sp *= step; }
+        tmp[j] = (b * (g[n + j] / g[n])) / sp;
     }
     for (int j = 0; j <= d; j++) { long double v = tmp[j] / tmp[d]; c[j] = (dd_t){ (double)v, (double)(v - (double)v) }; }
     double max_r = 1.0 + fabs(c[d - 1].hi);
@@ -56,31 +60,29 @@ static int cert_finite(int d, int n, const long double* log_g) {
 
 int main(void) {
     const int D = 8, MAX_SCAN = 200; const long long SCALE = 1000000000LL, MARGIN = 50000000LL;
-    double t0 = omp_get_wtime(); long double g[220] = { 1.0L }, log_g[220] = { 0.0L }, cum[220] = { 0.0L };
+    double t0 = omp_get_wtime(); long double g[220] = { 1.0L }, cum[220] = { 0.0L };
     for (int m = 1; m <= 210; m++) {
         long double s = 0.0L;
-        for (int k = 0; k < 10; k++) s += 2.0L * cosl(-2.0L * m * atan2l(Z10[k], 0.5L)) / powl(0.25L + Z10[k] * Z10[k], (long double)m);
+        for (int k = 0; k < 30; k++) s += 2.0L * cosl(-2.0L * m * atan2l(Z30[k], 0.5L)) / powl(0.25L + Z30[k] * Z30[k], (long double)m);
         cum[m] = (((m - 1) % 2 == 0) ? 1.0L : -1.0L) * s / (long double)m;
     }
     for (int k = 1; k <= 210; k++) {
         long double a = 0.0L;
-        for (int j = 1; j <= k; j++) a += (long double)j * cum[j] * ((k <= 60) ? g[k - j] : expl(log_g[k - j] - log_g[k - 1]));
-        if (k <= 60) { g[k] = a / (long double)k; log_g[k] = logl(g[k]); }
-        else { log_g[k] = log_g[k - 1] + logl(a / (long double)k); }
+        for (int j = 1; j <= k; j++) a += (long double)j * cum[j] * g[k - j];
+        g[k] = a / (long double)k;
     }
     long long err[200]; int ok[200], N0 = -1, all_ok = 1, mono = 1;
     #pragma omp parallel for schedule(dynamic)
     for (int n = 0; n < MAX_SCAN; n++) {
-        long double r1 = expl(2.0L * log_g[n + 1] - log_g[n] - log_g[n + 2]);
+        long double r1 = (g[n + 1] * g[n + 1]) / (g[n] * g[n + 2]);
         err[n] = (long long)ceill(fabsl(1.0L - r1) * (long double)(D * D) * (long double)SCALE);
-        ok[n] = cert_finite(D, n, log_g);
+        ok[n] = cert_finite(D, n, g);
     }
     for (int n = 0; n < MAX_SCAN; n++) if (err[n] > 0 && err[n] < MARGIN) { N0 = n; break; }
-    if (N0 <= 0) return 1;
     for (int n = 0; n < N0; n++) if (!ok[n]) all_ok = 0;
     for (int n = N0; n < MAX_SCAN; n++) if (err[n] <= 0 || err[n] > err[N0]) mono = 0;
     printf("J_{%d,n}(x) : Seuil N0 = %d | Zone finie [0..%d] : %s | %.2f ms\n", D, N0, N0 - 1, all_ok ? "OUI" : "NON", (omp_get_wtime() - t0) * 1000.0);
-    if (!all_ok || !mono) return 1;
+    if (N0 <= 0 || !all_ok || !mono) return 1;
     FILE* f = fopen("AsymptoticCert.lean", "w"); if (!f) return 1;
     fprintf(f, "namespace RiemannAsymptoticCert\ndef marginScaled : Nat := %lld\ndef thresholdN0 : Nat := %d\ndef errAtN0 : Nat := %lld\ntheorem jensen_n0_certified : errAtN0 < marginScaled := by unfold errAtN0 marginScaled; decide\n#print axioms jensen_n0_certified\nend RiemannAsymptoticCert\n", MARGIN, N0, err[N0]);
     fclose(f); return 0;
