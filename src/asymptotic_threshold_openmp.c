@@ -12,7 +12,7 @@ static const double Z30[30] = {
     92.491899270558484, 94.651344040519887, 95.870634228245310, 98.831194218193692, 101.31785100573139
 };
 
-/* Critere algebrique exact de Sturm (discriminant > 0, P < 0, D0 < 0) pour J_{4,n}(x) */
+/* Critere algebrique exact apres reduction de Tschirnhaus (polynome deprime y^4 + q y^2 + r y + s) */
 static int cert_quartic_exact(int n, const long double* g) {
     long double step = g[n + 1] / g[n];
     long double t0 = 1.0L;
@@ -21,19 +21,23 @@ static int cert_quartic_exact(int n, const long double* g) {
     long double t3 = (4.0L * (g[n + 3] / g[n])) / (step * step * step);
     long double t4 = (g[n + 4] / g[n]) / (step * step * step * step);
 
-    /* Polynome monique x^4 + a x^3 + b x^2 + c x + e */
     long double a = t3 / t4;
     long double b = t2 / t4;
     long double c = t1 / t4;
     long double e = t0 / t4;
 
-    long double P = 8.0L * b - 3.0L * a * a;
-    long double D0 = 64.0L * e - 16.0L * b * b + 16.0L * a * a * b - 16.0L * a * c - 3.0L * a * a * a * a;
-    long double d0 = b * b - 3.0L * a * c + 12.0L * e;
-    long double d1 = 2.0L * b * b * b - 9.0L * a * b * c + 27.0L * c * c + 27.0L * a * a * e - 72.0L * b * e;
+    /* Changement de variable x = y - a/4 -> y^4 + q y^2 + r y + s */
+    long double h = -a / 4.0L;
+    long double q = 6.0L * h * h + 3.0L * a * h + b;
+    long double r = 4.0L * h * h * h + 3.0L * a * h * h + 2.0L * b * h + c;
+    long double s = h * h * h * h + a * h * h * h + b * h * h + c * h + e;
+
+    /* Pour y^4 + q y^2 + r y + s : 4 racines reelles distinctes <=> q < 0, q^2 - 4s > 0, disc > 0 */
+    long double d0 = q * q + 12.0L * s;
+    long double d1 = 2.0L * q * q * q + 27.0L * r * r - 72.0L * q * s;
     long double disc = (4.0L * d0 * d0 * d0 - d1 * d1) / 27.0L;
 
-    return (disc > 0.0L && P < 0.0L && D0 < 0.0L) ? 1 : 0;
+    return (q < 0.0L && (q * q - 4.0L * s) > 0.0L && disc > 0.0L) ? 1 : 0;
 }
 
 int main(void) {
