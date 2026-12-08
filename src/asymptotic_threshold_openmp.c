@@ -47,12 +47,11 @@ int main(void) {
     const long long SCALE = 1000000000LL, MARGIN = 200000000LL;
     double t0 = omp_get_wtime();
 
-    /* Quadrature haute precision des moments exacts gamma_k = (1/k!) int_0^inf Phi(t) t^{2k} dt */
     long double g[135] = { 0.0L }, fact = 1.0L;
     const int STEPS = 4000;
     const long double TMAX = 3.5L, dt = TMAX / (long double)STEPS;
     for (int k = 0; k <= 130; k++) {
-        if (k > 0) fact *= (long double)k;
+        if (k > 0) fact *= (long double)(2 * k - 1) * (long double)(2 * k);
         long double sum = 0.0L;
         for (int i = 1; i < STEPS; i++) {
             long double t = (long double)i * dt;
