@@ -56,7 +56,7 @@ static int cert_finite(int d, int n, const long double* log_g) {
 
 int main(void) {
     const int D = 8, MAX_SCAN = 200; const long long SCALE = 1000000000LL, MARGIN = 50000000LL;
-    double t0 = omp_get_wtime(); long double log_g[220] = { 0.0L }, cum[220] = { 0.0L };
+    double t0 = omp_get_wtime(); long double g[220] = { 1.0L }, log_g[220] = { 0.0L }, cum[220] = { 0.0L };
     for (int m = 1; m <= 210; m++) {
         long double s = 0.0L;
         for (int k = 0; k < 10; k++) s += 2.0L * cosl(-2.0L * m * atan2l(Z10[k], 0.5L)) / powl(0.25L + Z10[k] * Z10[k], (long double)m);
@@ -64,8 +64,9 @@ int main(void) {
     }
     for (int k = 1; k <= 210; k++) {
         long double a = 0.0L;
-        for (int j = 1; j <= k; j++) a += (long double)j * cum[j] * expl(log_g[k - j] - log_g[k - 1]);
-        log_g[k] = log_g[k - 1] + logl(a / (long double)k);
+        for (int j = 1; j <= k; j++) a += (long double)j * cum[j] * ((k <= 60) ? g[k - j] : expl(log_g[k - j] - log_g[k - 1]));
+        if (k <= 60) { g[k] = a / (long double)k; log_g[k] = logl(g[k]); }
+        else { log_g[k] = log_g[k - 1] + logl(a / (long double)k); }
     }
     long long err[200]; int ok[200], N0 = -1, all_ok = 1, mono = 1;
     #pragma omp parallel for schedule(dynamic)
@@ -74,10 +75,10 @@ int main(void) {
         err[n] = (long long)ceill(fabsl(1.0L - r1) * (long double)(D * D) * (long double)SCALE);
         ok[n] = cert_finite(D, n, log_g);
     }
-    for (int n = 0; n < MAX_SCAN; n++) if (err[n] < MARGIN) { N0 = n; break; }
-    if (N0 < 0) return 1;
+    for (int n = 0; n < MAX_SCAN; n++) if (err[n] > 0 && err[n] < MARGIN) { N0 = n; break; }
+    if (N0 <= 0) return 1;
     for (int n = 0; n < N0; n++) if (!ok[n]) all_ok = 0;
-    for (int n = N0; n < MAX_SCAN; n++) if (err[n] > err[N0]) mono = 0;
+    for (int n = N0; n < MAX_SCAN; n++) if (err[n] <= 0 || err[n] > err[N0]) mono = 0;
     printf("J_{%d,n}(x) : Seuil N0 = %d | Zone finie [0..%d] : %s | %.2f ms\n", D, N0, N0 - 1, all_ok ? "OUI" : "NON", (omp_get_wtime() - t0) * 1000.0);
     if (!all_ok || !mono) return 1;
     FILE* f = fopen("AsymptoticCert.lean", "w"); if (!f) return 1;
