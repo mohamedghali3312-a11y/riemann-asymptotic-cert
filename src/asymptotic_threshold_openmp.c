@@ -31,7 +31,6 @@ static int cert_finite(int d, int n, const long double* log_g) {
         tmp[j] = b * expl((log_g[n + j] - log_g[n]) - (long double)j * d1);
     }
     for (int j = 0; j <= d; j++) { long double v = tmp[j] / tmp[d]; c[j] = (dd_t){ (double)v, (double)(v - (double)v) }; }
-    /* Borne dynamique exacte sur les racines reelles negatives de J_{d,n} */
     double max_r = 1.0 + fabs(c[d - 1].hi);
     for (int i = 0; i < d; i++) { double u = (double)(i + 1) / (d + 1); r[i] = (dd_t){ -max_r * u * u - 1e-4, 0.0 }; }
     for (int it = 0; it < 400; it++) {
@@ -82,6 +81,6 @@ int main(void) {
     printf("J_{%d,n}(x) : Seuil N0 = %d | Zone finie [0..%d] : %s | %.2f ms\n", D, N0, N0 - 1, all_ok ? "OUI" : "NON", (omp_get_wtime() - t0) * 1000.0);
     if (!all_ok || !mono) return 1;
     FILE* f = fopen("AsymptoticCert.lean", "w"); if (!f) return 1;
-    fprintf(f, "namespace RiemannAsymptoticCert\ndef marginScaled : Nat := %lld\ndef thresholdN0 : Nat := %d\ndef errAtN0 : Nat := %lld\ntheorem jensen_n0_certified : errAtN0 < marginScaled := by decide\n#print axioms jensen_n0_certified\nend RiemannAsymptoticCert\n", MARGIN, N0, err[N0]);
+    fprintf(f, "namespace RiemannAsymptoticCert\ndef marginScaled : Nat := %lld\ndef thresholdN0 : Nat := %d\ndef errAtN0 : Nat := %lld\ntheorem jensen_n0_certified : errAtN0 < marginScaled := by unfold errAtN0 marginScaled; decide\n#print axioms jensen_n0_certified\nend RiemannAsymptoticCert\n", MARGIN, N0, err[N0]);
     fclose(f); return 0;
 }
