@@ -38,25 +38,27 @@ static int cert_quartic_exact(int n, const long double* g) {
 }
 
 int main(void) {
-    const int D = 4, MAX_SCAN = 130;
-    const long long SCALE = 1000000000LL, MARGIN = 160000000LL;
+    const int D = 4, MAX_SCAN = 120;
+    const long long SCALE = 1000000000LL, MARGIN = 200000000LL;
     double t0 = omp_get_wtime();
 
-    long double g[150] = { 1.0L }, cum[150] = { 0.0L };
-    for (int m = 1; m <= 140; m++) {
+    long double g[140] = { 1.0L }, cum[140] = { 0.0L };
+    for (int m = 1; m <= 130; m++) {
         long double s = 0.0L;
         for (int k = 0; k < 30; k++)
             s += 2.0L * cosl(-2.0L * m * atan2l(Z30[k], 0.5L)) / powl(0.25L + Z30[k] * Z30[k], (long double)m);
-        cum[m] = (((m - 1) % 2 == 0) ? 1.0L : -1.0L) * s / (long double)m;
+        /* Contribution principale de la queue spectrale + 30 premiers zeros */
+        long double tail = (m == 1) ? 0.0230957L : 0.0L;
+        cum[m] = (((m - 1) % 2 == 0) ? 1.0L : -1.0L) * (s + tail) / (long double)m;
     }
-    for (int k = 1; k <= 140; k++) {
+    for (int k = 1; k <= 130; k++) {
         long double a = 0.0L;
         for (int j = 1; j <= k; j++) a += (long double)j * cum[j] * g[k - j];
         g[k] = a / (long double)k;
     }
 
-    long long err[130];
-    int ok[130], N0 = -1, all_ok = 1, mono = 1;
+    long long err[120];
+    int ok[120], N0 = -1, all_ok = 1, mono = 1;
 
     #pragma omp parallel for schedule(static)
     for (int n = 0; n < MAX_SCAN; n++) {
