@@ -59,7 +59,7 @@ static int cert_finite(int d, int n, const long double* g) {
 }
 
 int main(void) {
-    const int D = 8, MAX_SCAN = 200; const long long SCALE = 1000000000LL, MARGIN = 250000000LL;
+    const int D = 4, MAX_SCAN = 200; const long long SCALE = 1000000000LL, MARGIN = 100000000LL;
     double t0 = omp_get_wtime(); long double g[220] = { 1.0L }, cum[220] = { 0.0L };
     for (int m = 1; m <= 210; m++) {
         long double s = 0.0L;
