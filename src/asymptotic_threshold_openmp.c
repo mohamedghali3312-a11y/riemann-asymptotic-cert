@@ -15,6 +15,7 @@ static long double phi_riemann(long double t) {
     }
     return s;
 }
+
 static int cert_quartic_exact(int n, const long double* g) {
     long double step = g[n + 1] / g[n];
     long double t0 = 1.0L;
@@ -43,7 +44,7 @@ static int cert_quartic_exact(int n, const long double* g) {
 
 int main(void) {
     const int D = 4, MAX_SCAN = 120;
-    const long long SCALE = 1000000000LL, MARGIN = 200000000LL;
+    const long long SCALE = 1000000000LL, MARGIN = 450000000LL;
     double t0 = omp_get_wtime();
 
     long double g[135] = { 0.0L }, fact = 1.0L;
