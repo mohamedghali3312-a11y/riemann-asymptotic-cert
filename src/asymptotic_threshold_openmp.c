@@ -15,7 +15,6 @@ static long double phi_riemann(long double t) {
     }
     return s;
 }
-
 static int cert_quartic_exact(int n, const long double* g) {
     long double step = g[n + 1] / g[n];
     long double t0 = 1.0L;
