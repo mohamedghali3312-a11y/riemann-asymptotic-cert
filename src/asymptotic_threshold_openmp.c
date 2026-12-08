@@ -25,10 +25,10 @@ static void horner(int d, const dd_t* c, dd_t x, dd_t* p, dd_t* dp) {
 
 static int cert_finite(int d, int n, const long double* g) {
     dd_t c[9], r[8], nr[8]; double rad[8]; long double tmp[9], b = 1.0L, sp = 1.0L;
-    for (int j = 0; j <= d; j++) { if (j > 0) { b = b * (d - j + 1) / j; sp *= g[1]; } tmp[j] = (b * g[n + j]) / sp; }
+    long double step = (n == 0) ? g[1] : (g[n + 1] / g[n]);
+    for (int j = 0; j <= d; j++) { if (j > 0) { b = b * (d - j + 1) / j; sp *= step; } tmp[j] = (b * (g[n + j] / g[n])) / sp; }
     for (int j = 0; j <= d; j++) { long double v = tmp[j] / tmp[d]; c[j] = (dd_t){ (double)v, (double)(v - (double)v) }; }
-    double sc = (n == 0) ? 15.0 : (1.5 / (double)n);
-    for (int i = 0; i < d; i++) { double u = (double)(i + 1) / (d + 1); r[i] = (dd_t){ -sc * u * u - 1e-6, 0.0 }; }
+    for (int i = 0; i < d; i++) { double u = (double)(i + 1) / (d + 1); r[i] = (dd_t){ -15.0 * u * u - 0.01, 0.0 }; }
     for (int it = 0; it < 400; it++) {
         double ms = 0.0;
         for (int i = 0; i < d; i++) {
